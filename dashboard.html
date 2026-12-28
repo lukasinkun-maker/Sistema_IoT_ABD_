@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Biométrico AIoT</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; }
+    h1 { margin: 0 0 20px; font-size: 1.6rem; color: #f8fafc; }
+    .layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 12px; padding: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.1rem; color: #94a3b8; }
+
+    #ultima-img {
+      width: 100%; height: 320px; object-fit: contain;
+      background: #020617; border-radius: 8px; margin-bottom: 14px;
+    }
+    .meta { display: flex; flex-direction: column; gap: 6px; font-size: 0.95rem; }
+
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-weight: 600; font-size: 0.8rem; text-transform: uppercase; width: fit-content;
+    }
+    .autorizado { background: #14532d; color: #4ade80; }
+    .denegado { background: #7f1d1d; color: #f87171; }
+    .sin_rostro { background: #713f12; color: #facc15; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+    .thumb {
+      width: 48px; height: 48px; object-fit: cover;
+      border-radius: 6px; background: #020617; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Control de Acceso Biométrico AIoT</h1>
+
+  <div class="layout">
+    <!-- Panel izquierdo: Última captura -->
+    <div class="card">
+      <h2>Última Captura</h2>
+      <img id="ultima-img" src="" alt="Esperando captura..." />
+      <div class="meta">
+        <span id="ultima-badge" class="badge sin_rostro">Esperando...</span>
+        <div><strong>Identidad:</strong> <span id="ultima-id">—</span></div>
+        <div><strong>Distancia coseno:</strong> <span id="ultima-dist">—</span></div>
+        <div><strong>Hora:</strong> <span id="ultima-hora">—</span></div>
+      </div>
+    </div>
+
+    <!-- Panel derecho: Bitácora -->
+    <div class="card">
+      <h2>Historial de Accesos (Últimos 20)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Captura</th>
+            <th>Identidad</th>
+            <th>Estatus</th>
+            <th>Distancia</th>
+            <th>Fecha / Hora</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-accesos">
+          <tr><td colspan="5">Sin registros aún...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function actualizarDashboard() {
+      try {
+        const resp = await fetch("/api/accesos");
+        const datos = await resp.json();
+        if (!datos.length) return;
+
+        // Actualizar tarjeta principal con el registro más reciente
+        const ultimo = datos[0];
+        document.getElementById("ultima-img").src = ultimo.imagen_url;
+        document.getElementById("ultima-id").textContent = ultimo.identidad;
+        document.getElementById("ultima-dist").textContent = ultimo.distancia.toFixed(4);
+        document.getElementById("ultima-hora").textContent = ultimo.timestamp;
+
+        const badge = document.getElementById("ultima-badge");
+        badge.textContent = ultimo.estatus.replace("_", " ");
+        badge.className = "badge " + ultimo.estatus;
+
+        // Actualizar tabla de historial
+        const tbody = document.getElementById("tabla-accesos");
+        tbody.innerHTML = datos.map(r => `
+          <tr>
+            <td><a href="${r.imagen_url}" target="_blank"><img class="thumb" src="${r.imagen_url}" alt="captura" /></a></td>
+            <td>${r.identidad}</td>
+            <td><span class="badge ${r.estatus}">${r.estatus.replace("_", " ")}</span></td>
+            <td>${r.distancia.toFixed(4)}</td>
+            <td>${r.timestamp}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        console.error("Error consultando accesos:", err);
+      }
+    }
+
+    actualizarDashboard();
+    setInterval(actualizarDashboard, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Credenciales (NUNCA subir)
+serviceAccountKey.json
+.env
+
+# Entorno virtual y caché de Python
+venv_servidor/
+__pycache__/
+*.pyc
+
+# Datos biométricos y personales
+capturas/
+dataset_autorizados/
+db_biometrica/
+
+# Base de datos local
+*.db
+
+# Editor y sistema
+.vscode/
+.DS_Store
+Thumbs.db
